@@ -1,0 +1,16 @@
+{% extends "base.html" %} {% block title %}Notes{% endblock %} {% block content
+%}
+<h1>Notes</h1>
+
+<div class="note-list">
+  {% for item in items %}
+  <article>
+    <h2><a href="{{ item.path }}">{{ item.title }}</a></h2>
+    {% if item.snippet %}
+    <p>{{ item.snippet }}</p>
+    {% endif %}
+    <time datetime="{{ item.published_at }}">{{ item.published_at }}</time>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}
