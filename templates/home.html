@@ -5,11 +5,11 @@
 <div class="recent-items">
   {% for item in items %}
   <article>
-    <h2><a href="{{ item.path }}">{{ item.title }}</a></h2>
-    {% if item.snippet %}
-    <p>{{ item.snippet }}</p>
+    <h2><a href="{{ item.path }}">{{ item.frontmatter.title }}</a></h2>
+    {% if item.frontmatter.snippet %}
+    <p>{{ item.frontmatter.snippet }}</p>
     {% endif %}
-    <time datetime="{{ item.published_at }}">{{ item.published_at }}</time>
+    <time datetime="{{ item.frontmatter.published_at }}">{{ item.frontmatter.published_at }}</time>
   </article>
   {% endfor %}
 </div>

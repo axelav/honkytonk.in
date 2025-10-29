@@ -39,6 +39,13 @@ impl Builder {
             self.render_content(content)?;
         }
 
+        // Render collection indexes
+        self.render_collection_index(&contents, "notes")?;
+        self.render_collection_index(&contents, "places")?;
+
+        // Render home page
+        self.render_home(&contents)?;
+
         // Copy static assets
         self.copy_static()?;
 
@@ -74,7 +81,8 @@ impl Builder {
         let html = self.renderer.render_content(content)?;
 
         // Determine output path: /notes/foo -> dist/notes/foo/index.html
-        let output_path = self.output_dir
+        let output_path = self
+            .output_dir
             .join(content.path.trim_start_matches('/'))
             .join("index.html");
 
@@ -115,6 +123,52 @@ impl Builder {
         }
 
         println!("  Copied static assets");
+        Ok(())
+    }
+
+    fn render_collection_index(&self, all_contents: &[Content], collection: &str) -> Result<()> {
+        let mut items: Vec<_> = all_contents
+            .iter()
+            .filter(|c| c.collection == collection)
+            .collect();
+
+        // Sort by published_at descending
+        items.sort_by(|a, b| b.frontmatter.published_at.cmp(&a.frontmatter.published_at));
+
+        let mut context = tera::Context::new();
+        context.insert("items", &items);
+        context.insert("current_path", &format!("/{}", collection));
+
+        let template_name = format!("{}_list.html", collection);
+        let html = self.renderer.tera.render(&template_name, &context)?;
+
+        let output_path = self.output_dir.join(collection).join("index.html");
+        if let Some(parent) = output_path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(&output_path, html)?;
+
+        println!("  Rendered /{} index", collection);
+        Ok(())
+    }
+
+    fn render_home(&self, all_contents: &[Content]) -> Result<()> {
+        let mut items: Vec<_> = all_contents.iter().collect();
+
+        // Sort by published_at descending, take 8 most recent
+        items.sort_by(|a, b| b.frontmatter.published_at.cmp(&a.frontmatter.published_at));
+        items.truncate(8);
+
+        let mut context = tera::Context::new();
+        context.insert("items", &items);
+        context.insert("current_path", "/");
+
+        let html = self.renderer.tera.render("home.html", &context)?;
+
+        let output_path = self.output_dir.join("index.html");
+        fs::write(&output_path, html)?;
+
+        println!("  Rendered / (home)");
         Ok(())
     }
 }
