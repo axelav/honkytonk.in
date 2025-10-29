@@ -1,11 +1,11 @@
-use chrono::NaiveDate;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Frontmatter {
     pub title: String,
-    pub published_at: NaiveDate,
+    pub published_at: DateTime<Utc>,
     #[serde(default)]
     pub snippet: Option<String>,
 }

@@ -92,7 +92,7 @@ mod tests {
     fn test_extract_frontmatter() {
         let source = r#"---
 title: Test Post
-published_at: 2024-01-01
+published_at: 2024-01-01T12:00:00.000Z
 ---
 
 # Hello World"#;
@@ -106,7 +106,7 @@ published_at: 2024-01-01
     fn test_parse_markdown() {
         let source = r#"---
 title: Test Post
-published_at: 2024-01-01
+published_at: 2024-01-01T12:00:00.000Z
 snippet: A test post
 ---
 
