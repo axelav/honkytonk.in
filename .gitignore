@@ -9,8 +9,6 @@ _fresh/
 
 # Added by cargo
 
-/target
-
 # Rust build artifacts
 /target
 Cargo.lock
