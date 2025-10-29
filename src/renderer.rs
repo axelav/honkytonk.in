@@ -3,7 +3,7 @@ use anyhow::{Context, Result};
 use tera::{Tera, Context as TeraContext};
 
 pub struct Renderer {
-    tera: Tera,
+    pub tera: Tera,
 }
 
 impl Renderer {
