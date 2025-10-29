@@ -2,3 +2,6 @@
 .env.local
 # Fresh build directory
 _fresh/
+
+# Git worktrees
+.worktrees/
