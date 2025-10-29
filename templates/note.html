@@ -1,0 +1,14 @@
+{% extends "base.html" %} {% block title %}{{ title }}{% endblock %} {% block
+content %}
+<article>
+  <header>
+    <h1>{{ title }}</h1>
+    {% if snippet %}
+    <p class="snippet">{{ snippet }}</p>
+    {% endif %}
+    <time datetime="{{ published_at }}">{{ published_at }}</time>
+  </header>
+
+  <section>{{ content | safe }}</section>
+</article>
+{% endblock %}

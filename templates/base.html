@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ title }}{% endblock %} ://honkytonk.in/</title>
+
+    <link rel="stylesheet" href="/pico.classless.blue.min.css">
+    <link rel="stylesheet" href="/style.css">
+
+    <script data-goatcounter="https://honkytonkin.goatcounter.com/count"
+            async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+    <main>
+        <nav>
+            <a href="/"{% if current_path == "/" %} class="active"{% endif %}>Home</a>
+            <a href="/notes"{% if current_path is starting_with("/notes") %} class="active"{% endif %}>Notes</a>
+            <a href="/places"{% if current_path is starting_with("/places") %} class="active"{% endif %}>Places</a>
+        </nav>
+
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</body>
+</html>
