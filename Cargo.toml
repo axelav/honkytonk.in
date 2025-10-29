@@ -3,6 +3,14 @@ name = "honkytonkin_generator"
 version = "0.1.0"
 edition = "2021"
 
+[[bin]]
+name = "site_build"
+path = "src/bin/build.rs"
+
+[[bin]]
+name = "dev"
+path = "src/bin/dev.rs"
+
 [dependencies]
 comrak = "0.21"
 tera = "1.19"

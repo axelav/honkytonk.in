@@ -1,0 +1,120 @@
+use crate::{parse_markdown, Content, Renderer};
+use anyhow::{Context, Result};
+use std::fs;
+use std::path::{Path, PathBuf};
+use walkdir::WalkDir;
+
+pub struct Builder {
+    source_dir: PathBuf,
+    output_dir: PathBuf,
+    renderer: Renderer,
+}
+
+impl Builder {
+    pub fn new(source_dir: impl AsRef<Path>, output_dir: impl AsRef<Path>) -> Result<Self> {
+        let renderer = Renderer::new("templates")?;
+
+        Ok(Self {
+            source_dir: source_dir.as_ref().to_path_buf(),
+            output_dir: output_dir.as_ref().to_path_buf(),
+            renderer,
+        })
+    }
+
+    pub fn build(&self) -> Result<()> {
+        println!("Building site...");
+
+        // Clean output directory
+        if self.output_dir.exists() {
+            fs::remove_dir_all(&self.output_dir)?;
+        }
+        fs::create_dir_all(&self.output_dir)?;
+
+        // Find and process all markdown files
+        let contents = self.collect_content()?;
+        println!("Found {} content files", contents.len());
+
+        // Render each content file
+        for content in &contents {
+            self.render_content(content)?;
+        }
+
+        // Copy static assets
+        self.copy_static()?;
+
+        println!("Build complete! Output in {}", self.output_dir.display());
+        Ok(())
+    }
+
+    fn collect_content(&self) -> Result<Vec<Content>> {
+        let mut contents = Vec::new();
+
+        for entry in WalkDir::new(&self.source_dir)
+            .follow_links(true)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            let path = entry.path();
+
+            if path.extension().and_then(|s| s.to_str()) == Some("md") {
+                let source = fs::read_to_string(path)
+                    .with_context(|| format!("Failed to read {}", path.display()))?;
+
+                match parse_markdown(&source, path) {
+                    Ok(content) => contents.push(content),
+                    Err(e) => eprintln!("Warning: failed to parse {}: {}", path.display(), e),
+                }
+            }
+        }
+
+        Ok(contents)
+    }
+
+    fn render_content(&self, content: &Content) -> Result<()> {
+        let html = self.renderer.render_content(content)?;
+
+        // Determine output path: /notes/foo -> dist/notes/foo/index.html
+        let output_path = self.output_dir
+            .join(content.path.trim_start_matches('/'))
+            .join("index.html");
+
+        // Create parent directories
+        if let Some(parent) = output_path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+
+        // Write HTML
+        fs::write(&output_path, html)?;
+        println!("  Rendered {}", content.path);
+
+        Ok(())
+    }
+
+    fn copy_static(&self) -> Result<()> {
+        let static_dir = Path::new("static");
+        if !static_dir.exists() {
+            return Ok(());
+        }
+
+        for entry in WalkDir::new(static_dir)
+            .follow_links(true)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            let path = entry.path();
+            if path.is_file() {
+                let rel_path = path.strip_prefix(static_dir)?;
+                let dest = self.output_dir.join(rel_path);
+
+                if let Some(parent) = dest.parent() {
+                    fs::create_dir_all(parent)?;
+                }
+
+                fs::copy(path, &dest)?;
+            }
+        }
+
+        println!("  Copied static assets");
+        Ok(())
+    }
+}
