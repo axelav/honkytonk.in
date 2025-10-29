@@ -1,0 +1,24 @@
+[package]
+name = "honkytonkin_generator"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+comrak = "0.21"
+tera = "1.19"
+serde = { version = "1.0", features = ["derive"] }
+serde_yaml = "0.9"
+walkdir = "2.4"
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+
+# Dev server dependencies
+axum = "0.7"
+tokio = { version = "1.35", features = ["full"] }
+tower-http = { version = "0.5", features = ["fs", "trace"] }
+notify = "6.1"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+
+[dev-dependencies]
+tempfile = "3.9"
