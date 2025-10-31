@@ -12,7 +12,15 @@ pub struct Builder {
 
 impl Builder {
     pub fn new(source_dir: impl AsRef<Path>, output_dir: impl AsRef<Path>) -> Result<Self> {
-        let renderer = Renderer::new("templates")?;
+        Self::with_dev_mode(source_dir, output_dir, false)
+    }
+
+    pub fn with_dev_mode(
+        source_dir: impl AsRef<Path>,
+        output_dir: impl AsRef<Path>,
+        dev_mode: bool,
+    ) -> Result<Self> {
+        let renderer = Renderer::with_dev_mode("templates", dev_mode)?;
 
         Ok(Self {
             source_dir: source_dir.as_ref().to_path_buf(),
@@ -138,6 +146,7 @@ impl Builder {
         let mut context = tera::Context::new();
         context.insert("items", &items);
         context.insert("current_path", &format!("/{}", collection));
+        context.insert("dev_mode", &self.renderer.dev_mode);
 
         let template_name = format!("{}_list.html", collection);
         let html = self.renderer.tera.render(&template_name, &context)?;
@@ -162,6 +171,7 @@ impl Builder {
         let mut context = tera::Context::new();
         context.insert("items", &items);
         context.insert("current_path", "/");
+        context.insert("dev_mode", &self.renderer.dev_mode);
 
         let html = self.renderer.tera.render("home.html", &context)?;
 

@@ -1,18 +1,22 @@
 use crate::Content;
 use anyhow::{Context, Result};
-use tera::{Tera, Context as TeraContext};
+use tera::{Context as TeraContext, Tera};
 
 pub struct Renderer {
     pub tera: Tera,
+    pub dev_mode: bool,
 }
 
 impl Renderer {
     pub fn new(template_dir: &str) -> Result<Self> {
-        let pattern = format!("{}/**/*.html", template_dir);
-        let tera = Tera::new(&pattern)
-            .context("Failed to load templates")?;
+        Self::with_dev_mode(template_dir, false)
+    }
 
-        Ok(Self { tera })
+    pub fn with_dev_mode(template_dir: &str, dev_mode: bool) -> Result<Self> {
+        let pattern = format!("{}/**/*.html", template_dir);
+        let tera = Tera::new(&pattern).context("Failed to load templates")?;
+
+        Ok(Self { tera, dev_mode })
     }
 
     pub fn render_content(&self, content: &Content) -> Result<String> {
@@ -21,15 +25,20 @@ impl Renderer {
 
         let mut context = TeraContext::new();
         context.insert("title", &content.frontmatter.title);
-        context.insert("published_at", &content.frontmatter.published_at.to_string());
+        context.insert(
+            "published_at",
+            &content.frontmatter.published_at.to_string(),
+        );
         context.insert("content", &content.html);
         context.insert("current_path", &content.path);
+        context.insert("dev_mode", &self.dev_mode);
 
         if let Some(ref snippet) = content.frontmatter.snippet {
             context.insert("snippet", snippet);
         }
 
-        self.tera.render(template_name, &context)
+        self.tera
+            .render(template_name, &context)
             .context("Failed to render template")
     }
 }
@@ -38,7 +47,7 @@ impl Renderer {
 mod tests {
     use super::*;
     use crate::Frontmatter;
-    use chrono::{Utc, TimeZone};
+    use chrono::{TimeZone, Utc};
     use std::path::PathBuf;
 
     #[test]

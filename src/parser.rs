@@ -8,8 +8,8 @@ pub fn parse_markdown(source: &str, source_path: &Path) -> Result<Content> {
     let (frontmatter_str, body) = extract_frontmatter(source)?;
 
     // Parse frontmatter
-    let frontmatter: Frontmatter = serde_yaml::from_str(&frontmatter_str)
-        .context("Failed to parse frontmatter")?;
+    let frontmatter: Frontmatter =
+        serde_yaml::from_str(&frontmatter_str).context("Failed to parse frontmatter")?;
 
     // Render markdown to HTML
     let mut options = ComrakOptions::default();
@@ -40,7 +40,8 @@ fn extract_frontmatter(source: &str) -> Result<(String, &str)> {
     }
 
     let after_first = &source[3..];
-    let end_idx = after_first.find("\n---")
+    let end_idx = after_first
+        .find("\n---")
         .context("Could not find end of frontmatter (expected ---)")?;
 
     let frontmatter = &after_first[..end_idx];
@@ -52,25 +53,22 @@ fn extract_frontmatter(source: &str) -> Result<(String, &str)> {
 fn url_path_from_source(source_path: &Path) -> Result<String> {
     // Convert md/notes/foo.md -> /notes/foo
     // Convert md/places/bar/index.md -> /places/bar
-    let path_str = source_path.to_str()
-        .context("Invalid UTF-8 in path")?;
+    let path_str = source_path.to_str().context("Invalid UTF-8 in path")?;
 
-    let without_md = path_str.strip_prefix("md/")
+    let without_md = path_str
+        .strip_prefix("md/")
         .or_else(|| path_str.strip_prefix("./md/"))
         .unwrap_or(path_str);
 
-    let without_ext = without_md.strip_suffix(".md")
-        .unwrap_or(without_md);
+    let without_ext = without_md.strip_suffix(".md").unwrap_or(without_md);
 
-    let without_index = without_ext.strip_suffix("/index")
-        .unwrap_or(without_ext);
+    let without_index = without_ext.strip_suffix("/index").unwrap_or(without_ext);
 
     Ok(format!("/{}", without_index))
 }
 
 fn collection_from_source(source_path: &Path) -> Result<String> {
-    let path_str = source_path.to_str()
-        .context("Invalid UTF-8 in path")?;
+    let path_str = source_path.to_str().context("Invalid UTF-8 in path")?;
 
     if path_str.contains("notes") {
         Ok("notes".to_string())

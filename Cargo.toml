@@ -21,7 +21,7 @@ anyhow = "1.0"
 chrono = { version = "0.4", features = ["serde"] }
 
 # Dev server dependencies
-axum = "0.7"
+axum = { version = "0.7", features = ["ws"] }
 tokio = { version = "1.35", features = ["full"] }
 tower-http = { version = "0.5", features = ["fs", "trace"] }
 notify = "6.1"

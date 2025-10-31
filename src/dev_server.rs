@@ -1,15 +1,19 @@
 use crate::Builder;
 use anyhow::Result;
 use axum::{
-    response::Html,
+    extract::ws::{WebSocket, WebSocketUpgrade},
+    response::IntoResponse,
     routing::get,
     Router,
 };
 use notify::{Config, RecommendedWatcher, RecursiveMode, Watcher};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tower_http::services::ServeDir;
+
+static RELOAD_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 pub struct DevServer {
     builder: Arc<Builder>,
@@ -18,7 +22,7 @@ pub struct DevServer {
 
 impl DevServer {
     pub fn new(port: u16) -> Result<Self> {
-        let builder = Builder::new("md", "dist")?;
+        let builder = Builder::with_dev_mode("md", "dist", true)?;
         Ok(Self {
             builder: Arc::new(builder),
             port,
@@ -39,7 +43,7 @@ impl DevServer {
 
         // Set up HTTP server
         let app = Router::new()
-            .route("/__reload", get(reload_handler))
+            .route("/__reload", get(ws_handler))
             .nest_service("/", ServeDir::new("dist"));
 
         let addr = format!("127.0.0.1:{}", self.port);
@@ -73,7 +77,10 @@ async fn watch_and_rebuild(builder: Arc<Builder>) -> Result<()> {
     while let Some(_event) = rx.recv().await {
         println!("Change detected, rebuilding...");
         match builder.build() {
-            Ok(_) => println!("Rebuild complete"),
+            Ok(_) => {
+                println!("Rebuild complete");
+                RELOAD_COUNTER.fetch_add(1, Ordering::Relaxed);
+            }
             Err(e) => eprintln!("Build error: {}", e),
         }
     }
@@ -81,6 +88,22 @@ async fn watch_and_rebuild(builder: Arc<Builder>) -> Result<()> {
     Ok(())
 }
 
-async fn reload_handler() -> Html<&'static str> {
-    Html("<script>location.reload()</script>")
+async fn ws_handler(ws: WebSocketUpgrade) -> impl IntoResponse {
+    ws.on_upgrade(handle_socket)
+}
+
+async fn handle_socket(mut socket: WebSocket) {
+    let mut last_counter = RELOAD_COUNTER.load(Ordering::Relaxed);
+
+    loop {
+        tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
+
+        let current = RELOAD_COUNTER.load(Ordering::Relaxed);
+        if current != last_counter {
+            if socket.send("reload".into()).await.is_err() {
+                break;
+            }
+            last_counter = current;
+        }
+    }
 }

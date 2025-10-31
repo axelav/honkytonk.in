@@ -15,9 +15,9 @@ pub struct Content {
     pub frontmatter: Frontmatter,
     pub body: String,
     pub html: String,
-    pub path: String,          // URL path like "/notes/foo"
-    pub source_path: PathBuf,  // Filesystem path to .md file
-    pub collection: String,    // "notes", "places", "pages"
+    pub path: String,         // URL path like "/notes/foo"
+    pub source_path: PathBuf, // Filesystem path to .md file
+    pub collection: String,   // "notes", "places", "pages"
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
