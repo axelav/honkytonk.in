@@ -1,0 +1,7 @@
+{% macro date(value) %}
+<section><time datetime="{{ value }}">{{ value | date(format="%B %-d, %Y") }}</time></section>
+{% endmacro date %}
+
+{% macro snippet(value) %}
+<section><span class="snippet">{{ value }}</span></section>
+{% endmacro snippet %}

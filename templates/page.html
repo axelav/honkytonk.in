@@ -1,7 +1,5 @@
-{% extends "base.html" %} {% block title %}{{ title }}{% endblock %} {% block
-content %}
-<article>
-  <h1>{{ title }}</h1>
-  <section>{{ content | safe }}</section>
-</article>
+{% extends "base.html" %}
+{% block content %}
+<h2>{{ title }}</h2>
+<div>{{ content | safe }}</div>
 {% endblock %}

@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ title }}{% endblock %} ://honkytonk.in/</title>
 
+    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
     <link rel="stylesheet" href="/pico.classless.blue.min.css">
     <link rel="stylesheet" href="/style.css">
 
@@ -13,13 +17,21 @@
 </head>
 <body>
     <main>
-        <nav>
-            <a href="/"{% if current_path == "/" %} class="active"{% endif %}>Home</a>
-            <a href="/notes"{% if current_path is starting_with("/notes") %} class="active"{% endif %}>Notes</a>
-            <a href="/places"{% if current_path is starting_with("/places") %} class="active"{% endif %}>Places</a>
-        </nav>
+        <header>
+            <h1><a href="/"{% if current_path == "/" %} data-current{% else %} data-ancestor{% endif %}>honky tonkin'</a></h1>
+            <nav>
+                <ul>
+                    {% for label in ["Places", "Notes", "Future", "Now"] %}
+                    {% set slug = label | lower %}
+                    {% set path = "/" ~ slug %}
+                    {% set prefix = path ~ "/" %}
+                    <li><a href="/{{ slug }}"{% if current_path == path %} aria-current="true" data-current{% elif current_path is starting_with(prefix) %} aria-current="true" data-ancestor{% else %} aria-current="false"{% endif %}>{{ label }}</a></li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        </header>
 
-        <div class="container">
+        <div>
             {% block content %}{% endblock %}
         </div>
     </main>

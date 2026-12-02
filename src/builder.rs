@@ -1,4 +1,4 @@
-use crate::{parse_markdown, Content, Renderer};
+use crate::{parse_markdown, parser::render_markdown, Content, Renderer};
 use anyhow::{Context, Result};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -30,95 +30,81 @@ impl Builder {
     }
 
     pub fn build(&self) -> Result<()> {
-        println!("Building site...");
-
-        // Clean output directory
         if self.output_dir.exists() {
             fs::remove_dir_all(&self.output_dir)?;
         }
-        fs::create_dir_all(&self.output_dir)?;
 
-        // Find and process all markdown files
-        let contents = self.collect_content()?;
-        println!("Found {} content files", contents.len());
-
-        // Render each content file
-        for content in &contents {
-            self.render_content(content)?;
+        let mut recent = Vec::new();
+        for (dir, title) in [("notes", "Notes"), ("places", "Places")] {
+            let mut items = self.collection_items(Path::new(dir))?;
+            items.sort_by_key(|item| std::cmp::Reverse(item.frontmatter.published_at));
+            self.write_listing(&format!("/{dir}"), title, title, &items)?;
+            recent.extend(items);
         }
+        recent.sort_by_key(|item| std::cmp::Reverse(item.frontmatter.published_at));
+        recent.truncate(8);
+        self.write_listing("/", "Home", "Lately", &recent)?;
 
-        // Render collection indexes
-        self.render_collection_index(&contents, "notes")?;
-        self.render_collection_index(&contents, "places")?;
-
-        // Render home page
-        self.render_home(&contents)?;
-
-        // Copy static assets
-        self.copy_static()?;
-
-        println!("Build complete! Output in {}", self.output_dir.display());
-        Ok(())
+        // Only these standalone files have public pages. Other drafts stay private.
+        for (slug, title) in [("now", "Now"), ("future", "Future")] {
+            let source = self.source_dir.join("pages").join(format!("{slug}.md"));
+            let markdown =
+                fs::read_to_string(&source).with_context(|| source.display().to_string())?;
+            let path = format!("/{slug}");
+            let mut ctx = self.page_context(&path, title);
+            ctx.insert("content", &render_markdown(&markdown));
+            self.write_html(&path, &self.renderer.tera.render("page.html", &ctx)?)?;
+        }
+        self.copy_static()
     }
 
-    fn collect_content(&self) -> Result<Vec<Content>> {
-        let mut contents = Vec::new();
-
-        for entry in WalkDir::new(&self.source_dir)
-            .follow_links(true)
-            .into_iter()
-            .filter_map(|e| e.ok())
-        {
-            let path = entry.path();
-
-            if path.extension().and_then(|s| s.to_str()) == Some("md") {
-                let source = fs::read_to_string(path)
-                    .with_context(|| format!("Failed to read {}", path.display()))?;
-
-                match parse_markdown(&source, path) {
-                    Ok(content) => contents.push(content),
-                    Err(e) => eprintln!("Warning: failed to parse {}: {}", path.display(), e),
-                }
+    fn collection_items(&self, dir: &Path) -> Result<Vec<Content>> {
+        let mut items = Vec::new();
+        for entry in fs::read_dir(self.source_dir.join(dir))? {
+            let entry = entry?;
+            let relative = dir.join(entry.file_name());
+            if entry.file_type()?.is_dir() {
+                // index.md has two roles: a detail URL and metadata for its parent’s card.
+                let mut index = self.write_post(&relative.join("index.md"))?;
+                index.path.truncate(index.path.len() - "/index".len());
+                let mut children = self.collection_items(&relative)?;
+                children.sort_by_key(|item| item.frontmatter.published_at);
+                let title = &index.frontmatter.title;
+                self.write_listing(&index.path, title, title, &children)?;
+                items.push(index);
+            } else if relative.extension().is_some_and(|ext| ext == "md")
+                && entry.file_name() != "index.md"
+            {
+                items.push(self.write_post(&relative)?);
             }
         }
-
-        Ok(contents)
+        Ok(items)
     }
 
-    fn render_content(&self, content: &Content) -> Result<()> {
-        let html = self.renderer.render_content(content)?;
+    fn write_post(&self, relative: &Path) -> Result<Content> {
+        let source = self.source_dir.join(relative);
+        let markdown = fs::read_to_string(&source).with_context(|| source.display().to_string())?;
+        let mut content = parse_markdown(&markdown, relative)
+            .with_context(|| format!("Invalid content in {}", source.display()))?;
+        self.write_html(&content.path, &self.renderer.render_content(&content)?)?;
+        // Listings need only metadata once the detail page has been written.
+        content.html = String::new();
+        Ok(content)
+    }
 
-        // Determine output path: /notes/foo -> dist/notes/foo/index.html
-        let output_path = self
-            .output_dir
-            .join(content.path.trim_start_matches('/'))
-            .join("index.html");
-
-        // Create parent directories
-        if let Some(parent) = output_path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-
-        // Write HTML
-        fs::write(&output_path, html)?;
-        println!("  Rendered {}", content.path);
-
+    fn write_html(&self, url: &str, html: &str) -> Result<()> {
+        let dir = self.output_dir.join(url.trim_start_matches('/'));
+        fs::create_dir_all(&dir)?;
+        fs::write(dir.join("index.html"), html)?;
         Ok(())
     }
 
     fn copy_static(&self) -> Result<()> {
         let static_dir = Path::new("static");
-        if !static_dir.exists() {
-            return Ok(());
-        }
-
-        for entry in WalkDir::new(static_dir)
-            .follow_links(true)
-            .into_iter()
-            .filter_map(|e| e.ok())
-        {
+        for entry in WalkDir::new(static_dir) {
+            let entry = entry?;
             let path = entry.path();
-            if path.is_file() {
+            if entry.file_type().is_file() {
                 let rel_path = path.strip_prefix(static_dir)?;
                 let dest = self.output_dir.join(rel_path);
 
@@ -134,51 +120,24 @@ impl Builder {
         Ok(())
     }
 
-    fn render_collection_index(&self, all_contents: &[Content], collection: &str) -> Result<()> {
-        let mut items: Vec<_> = all_contents
-            .iter()
-            .filter(|c| c.collection == collection)
-            .collect();
-
-        // Sort by published_at descending
-        items.sort_by(|a, b| b.frontmatter.published_at.cmp(&a.frontmatter.published_at));
-
-        let mut context = tera::Context::new();
-        context.insert("items", &items);
-        context.insert("current_path", &format!("/{}", collection));
-        context.insert("dev_mode", &self.renderer.dev_mode);
-
-        let template_name = format!("{}_list.html", collection);
-        let html = self.renderer.tera.render(&template_name, &context)?;
-
-        let output_path = self.output_dir.join(collection).join("index.html");
-        if let Some(parent) = output_path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::write(&output_path, html)?;
-
-        println!("  Rendered /{} index", collection);
-        Ok(())
+    fn page_context(&self, path: &str, title: &str) -> tera::Context {
+        let mut ctx = tera::Context::new();
+        ctx.insert("current_path", path);
+        ctx.insert("title", title);
+        ctx.insert("dev_mode", &self.renderer.dev_mode);
+        ctx
     }
 
-    fn render_home(&self, all_contents: &[Content]) -> Result<()> {
-        let mut items: Vec<_> = all_contents.iter().collect();
-
-        // Sort by published_at descending, take 8 most recent
-        items.sort_by(|a, b| b.frontmatter.published_at.cmp(&a.frontmatter.published_at));
-        items.truncate(8);
-
-        let mut context = tera::Context::new();
-        context.insert("items", &items);
-        context.insert("current_path", "/");
-        context.insert("dev_mode", &self.renderer.dev_mode);
-
-        let html = self.renderer.tera.render("home.html", &context)?;
-
-        let output_path = self.output_dir.join("index.html");
-        fs::write(&output_path, html)?;
-
-        println!("  Rendered / (home)");
-        Ok(())
+    fn write_listing(
+        &self,
+        path: &str,
+        title: &str,
+        heading: &str,
+        items: &[Content],
+    ) -> Result<()> {
+        let mut ctx = self.page_context(path, title);
+        ctx.insert("heading", heading);
+        ctx.insert("items", items);
+        self.write_html(path, &self.renderer.tera.render("listing.html", &ctx)?)
     }
 }

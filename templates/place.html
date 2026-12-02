@@ -1,14 +1,9 @@
-{% extends "base.html" %} {% block title %}{{ title }}{% endblock %} {% block
-content %}
-<article>
-  <header>
-    <h1>{{ title }}</h1>
-    {% if snippet %}
-    <p class="snippet">{{ snippet }}</p>
-    {% endif %}
-    <time datetime="{{ published_at }}">{{ published_at }}</time>
-  </header>
-
-  <section>{{ content | safe }}</section>
-</article>
+{% extends "base.html" %}
+{% import "metadata.html" as meta %}
+{% block content %}
+<div>
+    <h2>{{ title }}</h2>
+    {% if snippet %}{{ meta::snippet(value=snippet) }}{% endif %}
+    <div>{{ content | safe }}</div>
+</div>
 {% endblock %}

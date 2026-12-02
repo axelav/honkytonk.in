@@ -8,7 +8,7 @@ Born 1983<br /> Lives in Brooklyn, NY<br />
 I'm Axel, and this is my dumb website. I'm married to an exceptional woman, and
 we have a really
 [great dog](/img/cooper-derp.jpg). I like to
-[read](/library). I'm obsessed with
+read. I'm obsessed with
 [motorcycles](https://github.com/axelav/motorcycles). I try to be a decent
 human. I used to hike a lot, but now I mostly ride dirt bikes. I try to find new
 ways to enjoy this stupid internet thing we're all living on, but it gets harder

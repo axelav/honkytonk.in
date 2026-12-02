@@ -1,5 +1,6 @@
 use crate::Content;
 use anyhow::{Context, Result};
+use chrono::NaiveDate;
 use tera::{Context as TeraContext, Tera};
 
 pub struct Renderer {
@@ -20,26 +21,40 @@ impl Renderer {
     }
 
     pub fn render_content(&self, content: &Content) -> Result<String> {
-        let content_type = crate::ContentType::from_path(&content.path);
-        let template_name = content_type.template_name();
-
         let mut context = TeraContext::new();
         context.insert("title", &content.frontmatter.title);
-        context.insert(
-            "published_at",
-            &content.frontmatter.published_at.to_string(),
-        );
         context.insert("content", &content.html);
         context.insert("current_path", &content.path);
         context.insert("dev_mode", &self.dev_mode);
 
-        if let Some(ref snippet) = content.frontmatter.snippet {
-            context.insert("snippet", snippet);
-        }
+        let template_name = match content.collection.as_str() {
+            "notes" => {
+                context.insert("published_at", &content.frontmatter.published_at);
+                "note.html"
+            }
+            "places" => {
+                context.insert("snippet", &content.frontmatter.snippet);
+                if let Some(slug) = content.path.strip_prefix("/places/trans-america-trail/") {
+                    if let Ok(date) = slug.parse::<NaiveDate>() {
+                        if slug != "2018-08-18" {
+                            context.insert("prev", &date.pred_opt());
+                        }
+                        if slug != "2018-09-16" {
+                            context.insert("next", &date.succ_opt());
+                        }
+                    }
+                    "trail.html"
+                } else {
+                    "place.html"
+                }
+            }
+            "pages" => "page.html",
+            collection => anyhow::bail!("Unknown content collection: {collection}"),
+        };
 
         self.tera
             .render(template_name, &context)
-            .context("Failed to render template")
+            .with_context(|| format!("Failed to render {template_name} for {}", content.path))
     }
 }
 
@@ -48,7 +63,6 @@ mod tests {
     use super::*;
     use crate::Frontmatter;
     use chrono::{TimeZone, Utc};
-    use std::path::PathBuf;
 
     #[test]
     fn test_renderer_loads_templates() {
@@ -66,10 +80,8 @@ mod tests {
                 published_at: Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap(),
                 snippet: None,
             },
-            body: "Body".to_string(),
             html: "<p>HTML content</p>".to_string(),
             path: "/notes/test".to_string(),
-            source_path: PathBuf::from("md/notes/test.md"),
             collection: "notes".to_string(),
         };
 

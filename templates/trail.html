@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "metadata.html" as meta %}
+{% block title %}TAT: {{ title }}{% endblock %}
+{% block content %}
+<div>
+    <h2><a href="/places/trans-america-trail" data-ancestor>Trans America Trail</a></h2>
+    <div>
+        <h3>{{ title }}</h3>
+        {% if snippet %}{{ meta::snippet(value=snippet) }}{% endif %}
+    </div>
+    <div>{{ content | safe }}</div>
+    {% if prev or next %}
+    <section style="display: flex; justify-content: space-between">
+        {% if prev %}<a href="/places/trans-america-trail/{{ prev }}">← {{ prev }}</a>{% else %}<div></div>{% endif %}
+        {% if next %}<a href="/places/trans-america-trail/{{ next }}">{{ next }} →</a>{% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
