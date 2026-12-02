@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .arrow { fill: #f7f5ef; }
+    }
+  </style>
+  <path class="arrow" fill="#28273f" fill-rule="evenodd" d="
+    M3 11h15V5l11 11-11 11v-6H3z
+    M6.4 16a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0z
+    M12.4 16a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0z
+    M18.4 16a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0z"/>
+</svg>
