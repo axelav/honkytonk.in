@@ -11,7 +11,9 @@ are not part of the static site.
 The container still accepts HTTP on port **8000**. Only `dist/` is the
 document root. The server first looks for `<request-path>/index.html`, then
 for a file at the literal path. If neither exists, it returns HTTP 404.
-There is no redirect to a trailing slash and no fallback to the homepage.
+Existing pages and files requested with a trailing slash redirect (307) to
+their slashless URL, preserving the query string. There is no redirect in
+the other direction and no fallback to the homepage.
 
 This order matters for the trail pages:
 
@@ -35,6 +37,8 @@ server, which may redirect before looking for `index.html`.
 ```sh
 base=http://127.0.0.1:8000
 curl -I "$base/notes/hello-world"      # 200, text/html; no redirect
+curl -I "$base/notes/?from=home"      # 307, Location: /notes?from=home
+curl -I "$base/favicon.svg/"          # 307, Location: /favicon.svg
 curl -I "$base/favicon.svg"           # 200, image/svg+xml
 curl -I "$base/not-a-real-page"       # 404
 curl -I "$base/api/joke"              # 404
