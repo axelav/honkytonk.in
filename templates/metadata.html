@@ -1,7 +1,7 @@
-{% macro date(value) %}
-<section><time datetime="{{ value }}">{{ value | date(format="%B %-d, %Y") }}</time></section>
-{% endmacro date %}
+{% component meta.date(value: string) %}
+<section><time datetime="{{ value }}">{{ value | display_date }}</time></section>
+{% endcomponent meta.date %}
 
-{% macro snippet(value) %}
+{% component meta.snippet(value: string) %}
 <section><span class="snippet">{{ value }}</span></section>
-{% endmacro snippet %}
+{% endcomponent meta.snippet %}

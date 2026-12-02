@@ -1,9 +1,8 @@
 {% extends "base.html" %}
-{% import "metadata.html" as meta %}
 {% block content %}
 <div>
     <h2>{{ title }}</h2>
-    {{ meta::date(value=published_at) }}
+    {{ <meta.date value={published_at} /> }}
     <div>{{ content | safe }}</div>
 </div>
 {% endblock %}

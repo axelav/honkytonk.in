@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% import "metadata.html" as meta %}
 {% block content %}
 <div>
     <h2>{{ heading }}</h2>
@@ -8,9 +7,9 @@
         <section>
             <h3><a href="{{ item.path }}">{{ item.frontmatter.title }}</a></h3>
             {% if item.collection == "notes" %}
-            {{ meta::date(value=item.frontmatter.published_at) }}
+            {{ <meta.date value={item.frontmatter.published_at} /> }}
             {% elif item.frontmatter.snippet %}
-            {{ meta::snippet(value=item.frontmatter.snippet) }}
+            {{ <meta.snippet value={item.frontmatter.snippet} /> }}
             {% endif %}
         </section>
         {% endfor %}

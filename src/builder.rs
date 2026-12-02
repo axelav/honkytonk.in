@@ -33,10 +33,14 @@ impl Builder {
         if self.output_dir.exists() {
             fs::remove_dir_all(&self.output_dir)?;
         }
+        self.build_pages()?;
+        self.copy_static()
+    }
 
+    pub(crate) fn build_pages(&self) -> Result<()> {
         let mut recent = Vec::new();
         for (dir, title) in [("notes", "Notes"), ("places", "Places")] {
-            let mut items = self.collection_items(Path::new(dir))?;
+            let mut items = self.collection_items(Path::new(dir), false)?;
             items.sort_by_key(|item| std::cmp::Reverse(item.frontmatter.published_at));
             self.write_listing(&format!("/{dir}"), title, title, &items)?;
             recent.extend(items);
@@ -55,10 +59,10 @@ impl Builder {
             ctx.insert("content", &render_markdown(&markdown));
             self.write_html(&path, &self.renderer.tera.render("page.html", &ctx)?)?;
         }
-        self.copy_static()
+        Ok(())
     }
 
-    fn collection_items(&self, dir: &Path) -> Result<Vec<Content>> {
+    fn collection_items(&self, dir: &Path, skip_parent_index: bool) -> Result<Vec<Content>> {
         let mut items = Vec::new();
         for entry in fs::read_dir(self.source_dir.join(dir))? {
             let entry = entry?;
@@ -67,13 +71,13 @@ impl Builder {
                 // index.md has two roles: a detail URL and metadata for its parent’s card.
                 let mut index = self.write_post(&relative.join("index.md"))?;
                 index.path.truncate(index.path.len() - "/index".len());
-                let mut children = self.collection_items(&relative)?;
+                let mut children = self.collection_items(&relative, true)?;
                 children.sort_by_key(|item| item.frontmatter.published_at);
                 let title = &index.frontmatter.title;
                 self.write_listing(&index.path, title, title, &children)?;
                 items.push(index);
             } else if relative.extension().is_some_and(|ext| ext == "md")
-                && entry.file_name() != "index.md"
+                && !(skip_parent_index && entry.file_name() == "index.md")
             {
                 items.push(self.write_post(&relative)?);
             }

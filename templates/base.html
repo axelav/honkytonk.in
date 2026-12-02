@@ -25,7 +25,7 @@
                     {% set slug = label | lower %}
                     {% set path = "/" ~ slug %}
                     {% set prefix = path ~ "/" %}
-                    <li><a href="/{{ slug }}"{% if current_path == path %} aria-current="true" data-current{% elif current_path is starting_with(prefix) %} aria-current="true" data-ancestor{% else %} aria-current="false"{% endif %}>{{ label }}</a></li>
+                    <li><a href="/{{ slug }}"{% if current_path == path %} aria-current="true" data-current{% elif current_path is starting_with(pat=prefix) %} aria-current="true" data-ancestor{% else %} aria-current="false"{% endif %}>{{ label }}</a></li>
                     {% endfor %}
                 </ul>
             </nav>

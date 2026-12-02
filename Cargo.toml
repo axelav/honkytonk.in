@@ -10,23 +10,27 @@ path = "src/bin/build.rs"
 [[bin]]
 name = "dev"
 path = "src/bin/dev.rs"
+required-features = ["preview"]
+
+[features]
+default = ["preview"]
+preview = ["dep:axum", "dep:notify", "dep:tempfile", "dep:tokio", "dep:tower-http"]
 
 [dependencies]
-comrak = "0.21"
-tera = "1.19"
-serde = { version = "1.0", features = ["derive"] }
-serde_yaml = "0.9"
-walkdir = "2.4"
-anyhow = "1.0"
-chrono = { version = "0.4", features = ["serde"] }
+anyhow = "1"
+comrak = { version = "1.2", default-features = false }
+jiff = { version = "1.1", default-features = false, features = ["std", "serde"] }
+serde = { version = "1", features = ["derive"] }
+tera = { version = "2.4", features = ["glob_fs"] }
+walkdir = "2.5"
+yaml_serde = "0.10"
 
-# Dev server dependencies
-axum = { version = "0.7", features = ["ws"] }
-tokio = { version = "1.35", features = ["full"] }
-tower-http = { version = "0.5", features = ["fs", "trace"] }
-notify = "6.1"
-tracing = "0.1"
-tracing-subscriber = "0.3"
+# Only the local preview needs a web server or file watcher.
+axum = { version = "0.8", features = ["ws"], optional = true }
+notify = { version = "9", optional = true }
+tempfile = { version = "3", optional = true }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"], optional = true }
+tower-http = { version = "0.7", features = ["fs"], optional = true }
 
 [dev-dependencies]
-tempfile = "3.9"
+tungstenite = "0.29"
