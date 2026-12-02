@@ -1,10 +1,9 @@
 # Fresh and the static site
 
-The Rust generator renders the public site ahead of time. The Fresh routes,
-components, and islands remain in the repository for comparison; they are
-not inputs to the production image. GoatCounter remains in the page layout.
-Deno KV pageview tracking, `/api/joke`, and the custom catch-all responses
-are not part of the static site.
+The Rust generator replaces the Fresh app and renders the public site ahead
+of time. The [last Fresh version](https://github.com/axelav/honkytonk.in/tree/5409c70242330cc4304f2de1b3d27e203d6938ee)
+is available for comparison. GoatCounter remains; Deno KV pageview tracking,
+`/api/joke`, and the custom catch-all responses were removed.
 
 ## Hosting contract
 
