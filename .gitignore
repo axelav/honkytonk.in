@@ -6,12 +6,8 @@ _fresh/
 # Git worktrees
 .worktrees/
 
-
-# Added by cargo
-
 # Rust build artifacts
 /target
-Cargo.lock
 
 # Generated site
 /dist

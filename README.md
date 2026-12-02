@@ -1,84 +1,45 @@
-# honkytonk.in - Rust Static Site Generator
+# honkytonk.in
 
-Personal website built with a custom Rust static site generator. Reads markdown files with frontmatter, renders through Tera templates, outputs static HTML.
+Rust turns the site's Markdown and Tera templates into HTML under `dist/`.
+CSS, images, and icons from `static/` are copied alongside the pages. Nginx
+serves that directory; requests do not run the generator.
 
-## Development
+## Work locally
 
-### Start dev server (with hot reload)
+From the repository root with stable Rust installed:
 
-```bash
-cargo run --bin dev
-# Or custom port:
-cargo run --bin dev 3000
+```sh
+cargo run --locked --bin dev         # http://127.0.0.1:8000
+cargo run --locked --bin dev -- 3000 # use another port
 ```
 
-Visit http://127.0.0.1:8000
+Use the dev server while editing, or build the site once:
 
-The dev server watches `md/`, `templates/`, and `static/` directories and rebuilds on changes. Browser auto-reloads via WebSocket.
-
-### Build for production
-
-```bash
-cargo run --bin site_build
+```sh
+cargo run --locked --bin site_build
 ```
 
-Outputs to `dist/` directory.
+`dist/` is generated output. Edit the source instead:
 
-## Project Structure
+- `md/notes/` and `md/places/` contain dated entries with YAML frontmatter
+  (`title`, `published_at`, optional `snippet`). Trail entries live under
+  `md/places/trans-america-trail/`.
+- `md/pages/` contains standalone Markdown. `/now` and `/future` are public;
+  adding a draft here does not automatically publish it.
+- `templates/` controls the HTML layout, navigation, cards, and detail pages.
+- `static/` contains public assets; for example, `static/favicon.svg` is
+  served at `/favicon.svg`.
 
-```
-.
-├── md/                  # Markdown content
-│   ├── notes/          # Blog posts
-│   ├── places/         # Travel posts
-│   └── pages/          # Standalone pages
-├── templates/           # Tera templates
-│   ├── base.html       # Base layout
-│   ├── note.html       # Article template
-│   ├── place.html      # Place template
-│   ├── page.html       # Page template
-│   ├── *_list.html     # Collection indexes
-│   └── home.html       # Homepage
-├── static/              # CSS, images, etc.
-└── src/
-    ├── bin/
-    │   ├── site_build.rs  # Production build
-    │   └── dev.rs         # Dev server
-    ├── builder.rs       # Core build logic
-    ├── parser.rs        # Markdown + frontmatter parsing
-    ├── renderer.rs      # Template rendering
-    └── dev_server.rs    # File watching + hot reload
+## Run the production container locally
+
+```sh
+docker build -t honkytonkin .
+docker run --rm -p 127.0.0.1:8000:8000 honkytonkin
 ```
 
-## Content Format
+Stop the dev server first if it is already on port 8000. The Docker build
+uses `Cargo.lock` and generates the site in a builder stage. The final image
+contains Nginx and the public output, not Rust, Deno, or a dev server.
 
-Markdown files with YAML frontmatter:
-
-```markdown
----
-title: Post Title
-published_at: 2024-01-01
-snippet: Optional short description
----
-
-# Content goes here
-
-Markdown body with **formatting**.
-```
-
-## Deployment
-
-```bash
-cargo run --bin site_build
-rsync -avz dist/ user@server:/var/www/honkytonk.in/
-```
-
-Or use CI to build and deploy the `dist/` directory.
-
-## Tech Stack
-
-- **Rust** - Fast builds, stable ecosystem
-- **comrak** - GitHub-flavored markdown
-- **Tera** - Jinja2-like templating
-- **axum** - Dev server
-- **notify** - File watching
+See [the migration notes](docs/MIGRATION.md) for URL resolution, intentional
+differences from Fresh, and a manual verification checklist.

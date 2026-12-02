@@ -1,0 +1,10 @@
+# Only the generator, its inputs, and the static server configuration are needed.
+*
+!Cargo.toml
+!Cargo.lock
+!src/
+!templates/
+!md/
+!static/
+!nginx.conf
+**/.*

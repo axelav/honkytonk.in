@@ -1,18 +1,17 @@
-FROM denoland/deno:1.46.3
+FROM rust:1-bookworm AS generator
+WORKDIR /site
 
-WORKDIR /app
+# Content and template edits reuse the compiled generator layer.
+COPY Cargo.toml Cargo.lock ./
+COPY src/ src/
+RUN CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --bin site_build
 
-# Copy dependency files
-COPY deno.json deno.lock ./
+COPY md/ md/
+COPY templates/ templates/
+COPY static/ static/
+RUN ./target/debug/site_build
 
-# Copy application code
-COPY . .
-
-# Cache dependencies
-RUN deno cache main.ts
-
-# Deno.serve() defaults to port 8000
+FROM nginxinc/nginx-unprivileged:stable-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=generator /site/dist/ /srv/site/
 EXPOSE 8000
-
-# Run production server (main.ts with KV support)
-CMD ["deno", "run", "-A", "--unstable-kv", "main.ts"]

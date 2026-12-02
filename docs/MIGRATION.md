@@ -1,104 +1,55 @@
-# Migration from Deno Fresh
+# Fresh and the static site
 
-## What Changed
+The Rust generator renders the public site ahead of time. The Fresh routes,
+components, and islands remain in the repository for comparison; they are
+not inputs to the production image. GoatCounter remains in the page layout.
+Deno KV pageview tracking, `/api/joke`, and the custom catch-all responses
+are not part of the static site.
 
-### Removed
-- All `.tsx` files (replaced by `.html` templates)
-- `deno.json`, `fresh.gen.ts`, `fresh.config.ts`
-- Deno KV middleware and analytics
-- Preact/React dependencies
-- Node modules and `_fresh/` build directory
+## Hosting contract
 
-### Added
-- `Cargo.toml` and Rust source in `src/`
-- Tera templates in `templates/`
-- Build system: `cargo run --bin site_build`
-- Dev server: `cargo run --bin dev`
+The container still accepts HTTP on port **8000**. Only `dist/` is the
+document root. The server first looks for `<request-path>/index.html`, then
+for a file at the literal path. If neither exists, it returns HTTP 404.
+There is no redirect to a trailing slash and no fallback to the homepage.
 
-### Unchanged
-- All markdown content in `md/` (zero changes)
-- Frontmatter format (title, published_at, snippet)
-- Pico CSS and `static/style.css`
-- GoatCounter analytics
+This order matters for the trail pages:
 
-## Migration Steps
+| Request | Content |
+| --- | --- |
+| `/places/trans-america-trail` | Trail listing |
+| `/places/trans-america-trail/index.html` | The same listing, requested as a file |
+| `/places/trans-america-trail/index` | The individual entry from `index.md`, stored at `index/index.html` |
+| `/places/trans-america-trail/planning` | The planning entry |
 
-### 1. Install Rust
-```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+To host `dist/` on a different static server, preserve those lookups and
+serve assets such as `/style.css` and `/favicon.svg` at their original URLs.
+An extensionless path must not be rewritten to `<request-path>.html`.
+
+## Verify locally
+
+Start the [production container](../README.md#run-the-production-container-locally).
+Use the container for URL and status checks rather than a generic directory
+server, which may redirect before looking for `index.html`.
+
+```sh
+base=http://127.0.0.1:8000
+curl -I "$base/notes/hello-world"      # 200, text/html; no redirect
+curl -I "$base/favicon.svg"           # 200, image/svg+xml
+curl -I "$base/not-a-real-page"       # 404
+curl -I "$base/api/joke"              # 404
+curl -I "$base/Cargo.toml"            # 404: not in the document root
 ```
 
-### 2. Build the site
+In a browser:
 
-```bash
-cargo run --bin site_build
-```
-
-Verify output in `dist/` directory.
-
-### 3. Test locally
-
-```bash
-cargo run --bin dev
-```
-
-Visit http://127.0.0.1:8000 and verify all routes work.
-
-### 4. Deploy
-
-Replace Deno deployment with:
-
-```bash
-cargo run --bin site_build
-rsync -avz dist/ user@server:/var/www/
-```
-
-### 5. Update CI (if applicable)
-
-Replace `deno task build` with:
-
-```yaml
-- name: Build site
-  run: cargo run --bin site_build
-
-- name: Deploy
-  run: rsync -avz dist/ ${{ secrets.DEPLOY_TARGET }}
-```
-
-### 6. Clean up old files
-
-After confirming the new site works:
-
-```bash
-rm -rf _fresh/ fresh.gen.ts fresh.config.ts deno.json deno.lock
-rm -rf routes/ islands/ components/*.tsx
-```
-
-## Troubleshooting
-
-### Build fails with template error
-
-Check that all templates exist in `templates/`:
-
-```bash
-ls templates/*.html
-```
-
-Should see: base.html, note.html, place.html, page.html, notes_list.html, places_list.html, home.html
-
-### Dev server doesn't reload
-
-Verify WebSocket connection in browser console (F12). Should see connection to `ws://127.0.0.1:8000/__reload`.
-
-### Missing content in output
-
-Check markdown file has valid frontmatter:
-
-```yaml
----
-title: Required
-published_at: 2024-01-01
----
-```
-
-Run build with verbose output to see parsing errors.
+1. Open `/`. Check the eight recent cards, then follow links through `/notes`
+   and `/places`. Check a detail page's date, Markdown, and images.
+2. Open the four trail URLs above. Distinguish the listing (cards) from the
+   `index` entry (a detail page). Follow previous/next links on dated entries,
+   including the first and last days.
+3. Visit `/now` and `/future` and check the navigation. Confirm `/library`
+   and `/wp-admin` return 404 rather than a draft or a catch-all greeting.
+4. Inspect the page head for the favicon links, web manifest, stylesheets,
+   and GoatCounter script. No Fresh island or dev-reload script is needed in
+   production.
