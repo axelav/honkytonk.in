@@ -1,6 +1,6 @@
 ---
 title: Planning
-published_at: 2018-09-31:00:00.000Z
+published_at: 2018-09-30T15:00:00.000Z
 snippet: links, gear, logistics, etc
 ---
 

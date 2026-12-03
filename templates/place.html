@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div>
+    <h2>{{ title }}</h2>
+    {% if snippet %}{{ <meta.snippet value={snippet} /> }}{% endif %}
+    <div>{{ content | safe }}</div>
+</div>
+{% endblock %}

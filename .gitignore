@@ -1,4 +1,12 @@
 .env
 .env.local
-# Fresh build directory
-_fresh/
+
+# Git worktrees
+.worktrees/
+
+# Rust build artifacts
+/target
+
+# Generated site
+/dist
+/_site

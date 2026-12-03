@@ -1,0 +1,36 @@
+[package]
+name = "honkytonkin_generator"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "site_build"
+path = "src/bin/build.rs"
+
+[[bin]]
+name = "dev"
+path = "src/bin/dev.rs"
+required-features = ["preview"]
+
+[features]
+default = ["preview"]
+preview = ["dep:axum", "dep:notify", "dep:tempfile", "dep:tokio", "dep:tower-http"]
+
+[dependencies]
+anyhow = "1"
+comrak = { version = "1.2", default-features = false }
+jiff = { version = "1.1", default-features = false, features = ["std", "serde"] }
+serde = { version = "1", features = ["derive"] }
+tera = { version = "2.4", features = ["glob_fs"] }
+walkdir = "2.5"
+yaml_serde = "0.10"
+
+# Only the local preview needs a web server or file watcher.
+axum = { version = "0.8", features = ["ws"], optional = true }
+notify = { version = "9", optional = true }
+tempfile = { version = "3", optional = true }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"], optional = true }
+tower-http = { version = "0.7", features = ["fs"], optional = true }
+
+[dev-dependencies]
+tungstenite = "0.29"

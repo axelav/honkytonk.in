@@ -1,0 +1,7 @@
+{% component meta.date(value: string) %}
+<section><time datetime="{{ value }}">{{ value | display_date }}</time></section>
+{% endcomponent meta.date %}
+
+{% component meta.snippet(value: string) %}
+<section><span class="snippet">{{ value }}</span></section>
+{% endcomponent meta.snippet %}
